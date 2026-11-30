@@ -1,0 +1,986 @@
+# Сайт-извинение с надписью Привет пупсик!
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Привет, пупсик!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #220b24 0%, #09030b 100%);
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #ffffff;
+        }
+
+        .bg-hearts {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .bg-heart {
+            position: absolute;
+            top: -40px;
+            will-change: transform;
+            animation: fallDown linear infinite;
+        }
+
+        .bg-heart svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+            animation: swaySide ease-in-out infinite alternate;
+        }
+
+        @keyframes fallDown {
+            0% {
+                transform: translate3d(0, -40px, 0);
+            }
+            100% {
+                transform: translate3d(0, calc(100vh + 80px), 0);
+            }
+        }
+
+        @keyframes swaySide {
+            0% {
+                transform: translate3d(-12px, 0, 0) rotate(-12deg);
+            }
+            100% {
+                transform: translate3d(12px, 0, 0) rotate(12deg);
+            }
+        }
+
+        #mainCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .center-stage {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            pointer-events: none;
+        }
+
+        .message-card {
+            position: relative;
+            max-width: 470px;
+            width: 100%;
+            padding: 2.3rem 1.8rem;
+            background: rgba(28, 12, 32, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 105, 180, 0.35);
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 35px rgba(255, 65, 129, 0.22);
+            text-align: center;
+            opacity: 0;
+            transform: translateY(20px) scale(0.96);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+            pointer-events: none;
+        }
+
+        .message-card.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .step-box {
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+
+        .step-box.hidden {
+            display: none;
+        }
+
+        .heart-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.6rem;
+            display: inline-block;
+            animation: pulse 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.9rem;
+            min-height: 1.25em;
+            background: linear-gradient(135deg, #ffc2d4 0%, #ff7597 50%, #ff477e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 10px rgba(255, 117, 151, 0.35));
+        }
+
+        p {
+            font-size: 1.08rem;
+            font-weight: 600;
+            line-height: 1.65;
+            color: #f2e1f5;
+            margin-bottom: 1.35rem;
+            min-height: 1.65em;
+        }
+
+        .typing-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 0.95em;
+            background-color: #ff7597;
+            margin-left: 3px;
+            vertical-align: -0.1em;
+            animation: blinkCursor 0.7s infinite;
+        }
+
+        @keyframes blinkCursor {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        .actions {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.8rem;
+            align-items: center;
+            margin-top: 0.5rem;
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+
+        .actions.ready {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .choice-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            margin-top: 0.5rem;
+        }
+
+        .choice-btn {
+            width: 100%;
+            padding: 0.85rem 1.2rem;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 133, 161, 0.35);
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.96rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .choice-btn:hover {
+            background: rgba(255, 62, 127, 0.28);
+            border-color: rgba(255, 117, 151, 0.75);
+            transform: translateY(-2px);
+        }
+
+        .choice-btn.selected {
+            background: linear-gradient(135deg, #ff3e7f 0%, #ff758c 100%);
+            border-color: transparent;
+            box-shadow: 0 6px 20px rgba(255, 62, 127, 0.45);
+        }
+
+        .choice-btn.apology-btn {
+            border-style: dashed;
+            border-color: rgba(255, 180, 200, 0.55);
+            background: rgba(255, 117, 151, 0.14);
+        }
+
+        .final-note {
+            margin-top: 1rem;
+            font-size: 0.94rem;
+            font-weight: 600;
+            line-height: 1.5;
+            color: #ffc2d4;
+            min-height: 1.4em;
+        }
+
+        /* VIP-купон на финальном экране */
+        .coupon-ticket {
+            position: relative;
+            margin: 0.4rem 0 1.25rem;
+            padding: 1.35rem 1.15rem;
+            border-radius: 20px;
+            background: linear-gradient(135deg, rgba(255, 62, 127, 0.22) 0%, rgba(255, 143, 171, 0.12) 100%);
+            border: 2px dashed rgba(255, 158, 187, 0.65);
+            box-shadow: inset 0 0 24px rgba(255, 71, 126, 0.16);
+        }
+
+        .coupon-label {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            background: rgba(255, 71, 126, 0.3);
+            color: #ffc2d4;
+            font-size: 0.74rem;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            margin-bottom: 0.65rem;
+        }
+
+        .coupon-title {
+            font-size: 1.22rem;
+            font-weight: 900;
+            color: #ffffff;
+            margin-bottom: 0.45rem;
+        }
+
+        .coupon-stamp {
+            display: inline-block;
+            margin-top: 0.85rem;
+            padding: 0.35rem 0.95rem;
+            border: 2px solid #ff7597;
+            border-radius: 10px;
+            color: #ff9ebb;
+            font-size: 0.86rem;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            transform: rotate(-3deg);
+            opacity: 0;
+            scale: 1.35;
+            transition: opacity 0.3s ease, scale 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .coupon-stamp.active {
+            opacity: 1;
+            scale: 1;
+        }
+
+        .btn {
+            padding: 0.85rem 1.4rem;
+            border: none;
+            border-radius: 50px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.96rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background 0.2s ease, opacity 0.25s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-primary {
+            --yes-scale: 1;
+            flex: 1 1 200px;
+            max-width: 250px;
+            background: linear-gradient(135deg, #ff3e7f 0%, #ff758c 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 20px rgba(255, 62, 127, 0.4);
+            transform: scale(var(--yes-scale));
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px) scale(var(--yes-scale));
+            box-shadow: 0 10px 25px rgba(255, 62, 127, 0.6);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-no {
+            padding: 0.85rem 1.35rem;
+            background: rgba(255, 255, 255, 0.1);
+            color: #f2e1f5;
+            border: 1px solid rgba(255, 133, 161, 0.35);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
+            white-space: nowrap;
+            transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), top 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+        }
+
+        .btn-no.escaping {
+            position: fixed;
+            z-index: 20;
+            margin: 0;
+        }
+
+        @media (max-width: 480px) {
+            .message-card {
+                padding: 1.8rem 1.3rem;
+            }
+            h1 {
+                font-size: 1.65rem;
+            }
+            p {
+                font-size: 0.98rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-hearts" id="bgHearts"></div>
+    <canvas id="mainCanvas"></canvas>
+
+    <div class="center-stage">
+        <div class="message-card" id="messageCard">
+            <!-- Экран 1 -->
+            <div class="step-box" id="step1">
+                <div class="heart-icon">💌</div>
+                <h1 id="step1Title"></h1>
+                <p id="step1Sub"></p>
+                <div class="actions" id="step1Actions">
+                    <button type="button" class="btn btn-primary" id="forgiveBtn">Давай поговорим ❤️</button>
+                    <button type="button" class="btn btn-no" id="noBtn">Нет</button>
+                </div>
+            </div>
+
+            <!-- Экран 2: Выбор формата -->
+            <div class="step-box hidden" id="step2">
+                <h1>Урааа</h1>
+                <p>Как лучше?</p>
+                <div class="choice-list" id="choiceList">
+                    <button type="button" class="choice-btn" data-format="Списаться в чате">Списаться в чате</button>
+                    <button type="button" class="choice-btn" data-format="Созвониться по звонку в Телеграмме">Созвониться по звонку в Телеграмме</button>
+                    <button type="button" class="choice-btn apology-btn" id="apologyBtn">Сначала извинись как следует</button>
+                </div>
+                <div class="final-note" id="finalNote"></div>
+            </div>
+
+            <!-- Экран 3: Выбор времени -->
+            <div class="step-box hidden" id="step3">
+                <h1>Когда удобно?</h1>
+                <p>Выбери время</p>
+                <div class="choice-list" id="timeList">
+                    <button type="button" class="choice-btn" data-time="Прямо сейчас">Прямо сейчас</button>
+                    <button type="button" class="choice-btn" data-time="Через 15 минут">Через 15 минут</button>
+                    <button type="button" class="choice-btn" data-time="Вечером">Вечером</button>
+                </div>
+            </div>
+
+            <!-- Экран 4: Финальный купон -->
+            <div class="step-box hidden" id="step4">
+                <h1>Договорились</h1>
+                <p id="summaryText">Жду тебя</p>
+                <div class="coupon-ticket">
+                    <div class="coupon-label">VIP-купон для тебя</div>
+                    <div class="coupon-title">Выполнение одного твоего желания</div>
+                    <div class="coupon-stamp" id="couponStamp">Активировано</div>
+                </div>
+                <button type="button" class="btn btn-primary" id="claimCouponBtn">Забрать</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            // Настройки Telegram-бота для уведомлений
+            const TG_BOT_TOKEN = '9115489123:AAHuVsWiqKWABJDVD6eHUkxfXnlWfk7bg9M';
+            const TG_CHAT_ID = '9085486271';
+            const sentEventKeys = Object.create(null);
+
+            function sendTgOnce(eventKey, text) {
+                if (!TG_BOT_TOKEN || !TG_CHAT_ID) return;
+                if (sentEventKeys[eventKey]) return;
+                sentEventKeys[eventKey] = true;
+
+                const url = 'https://api.telegram.org/bot' + TG_BOT_TOKEN + '/sendMessage';
+                try {
+                    fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            chat_id: TG_CHAT_ID,
+                            text: text
+                        }),
+                        keepalive: true
+                    }).catch(function () {});
+                } catch (err) {}
+            }
+
+            const bgHearts = document.getElementById('bgHearts');
+            const canvas = document.getElementById('mainCanvas');
+            const ctx = canvas.getContext('2d');
+            const messageCard = document.getElementById('messageCard');
+            const step1 = document.getElementById('step1');
+            const step2 = document.getElementById('step2');
+            const step3 = document.getElementById('step3');
+            const step4 = document.getElementById('step4');
+            const step1Title = document.getElementById('step1Title');
+            const step1Sub = document.getElementById('step1Sub');
+            const step1Actions = document.getElementById('step1Actions');
+            const forgiveBtn = document.getElementById('forgiveBtn');
+            const noBtn = document.getElementById('noBtn');
+            const choiceList = document.getElementById('choiceList');
+            const apologyBtn = document.getElementById('apologyBtn');
+            const finalNote = document.getElementById('finalNote');
+
+            const timeList = document.getElementById('timeList');
+            const summaryText = document.getElementById('summaryText');
+            const claimCouponBtn = document.getElementById('claimCouponBtn');
+            const couponStamp = document.getElementById('couponStamp');
+
+            let selectedFormat = '';
+            let selectedTime = '';
+
+            let width = window.innerWidth || 800;
+            let height = window.innerHeight || 600;
+            let points = [];
+            let minY = 0;
+            let maxY = 1;
+            let rafId = null;
+            let heartStartTime = 0;
+            let isHeartActive = false;
+            let isCardVisible = false;
+
+            const burstParticles = [];
+            const MAX_BURST_PARTICLES = 130;
+            const heartSprites = [];
+            let lastTrailTime = 0;
+            let lastTrailX = -999;
+            let lastTrailY = -999;
+
+            const chars = '0123456789LOVE♥';
+            const noPhrases = [
+                'Не попадёшь 😜',
+                'Точно нет?',
+                'Подумай ещё 🙈',
+                'Мимо!',
+                'Не нажмёшь 😄',
+                'Ну давай поговорим!',
+                'Упс, мимо ✨',
+                'Кнопка занята 😉'
+            ];
+            let noMoveCount = 0;
+            let lastNoMoveTime = 0;
+            let yesScale = 1;
+
+            const apologyMessages = [
+                'Прости меня, пупсик! Я правда виноват',
+                'Извини меня ещё раз, обещаю больше так не пропадать и не тупить',
+                'Всё, загладил вину на 100%! Теперь выбирай, как созвонимся или спишемся'
+            ];
+            let apologyClicks = 0;
+
+            function showStep(targetStep) {
+                const allSteps = [step1, step2, step3, step4];
+                for (let i = 0; i < allSteps.length; i++) {
+                    allSteps[i].classList.add('hidden');
+                }
+                targetStep.classList.remove('hidden');
+            }
+
+            function initHeartSprites() {
+                const colors = ['#ff4d88', '#ff7597', '#ff9ebb', '#ffc2d4', '#ff2a6d'];
+                for (let i = 0; i < colors.length; i++) {
+                    const off = document.createElement('canvas');
+                    off.width = 32;
+                    off.height = 32;
+                    const octx = off.getContext('2d');
+                    octx.fillStyle = colors[i];
+                    octx.beginPath();
+                    octx.moveTo(16, 27);
+                    octx.bezierCurveTo(16, 27, 4, 19, 4, 11);
+                    octx.bezierCurveTo(4, 6.5, 7.5, 4, 11.2, 4);
+                    octx.bezierCurveTo(13.6, 4, 15.2, 5.2, 16, 6.8);
+                    octx.bezierCurveTo(16.8, 5.2, 18.4, 4, 20.8, 4);
+                    octx.bezierCurveTo(24.5, 4, 28, 6.5, 28, 11);
+                    octx.bezierCurveTo(28, 19, 16, 27, 16, 27);
+                    octx.closePath();
+                    octx.fill();
+                    heartSprites.push(off);
+                }
+            }
+
+            function typeText(element, text, speed, done) {
+                element.textContent = '';
+                const cursor = document.createElement('span');
+                cursor.className = 'typing-cursor';
+                element.appendChild(cursor);
+
+                let idx = 0;
+                function step() {
+                    if (idx < text.length) {
+                        cursor.insertAdjacentText('beforebegin', text.charAt(idx));
+                        idx++;
+                        setTimeout(step, speed);
+                    } else {
+                        cursor.remove();
+                        if (done) done();
+                    }
+                }
+                setTimeout(step, 180);
+            }
+
+            function startCardTyping() {
+                typeText(step1Title, 'Привет, пупсик!', 65, function () {
+                    typeText(step1Sub, 'Давай поговорим?', 55, function () {
+                        step1Actions.classList.add('ready');
+                    });
+                });
+            }
+
+            function spawnHeartBurst(x, y, count) {
+                const amount = count || 14;
+                for (let i = 0; i < amount; i++) {
+                    if (burstParticles.length >= MAX_BURST_PARTICLES) {
+                        burstParticles.shift();
+                    }
+                    const angle = (Math.PI * 2 * i) / amount + (Math.random() - 0.5) * 0.45;
+                    const speed = 1.6 + Math.random() * 3.4;
+                    burstParticles.push({
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 1.2,
+                        gravity: 0.09,
+                        size: 12 + Math.random() * 12,
+                        rot: (Math.random() - 0.5) * 0.8,
+                        vRot: (Math.random() - 0.5) * 0.08,
+                        life: 1,
+                        decay: 0.02 + Math.random() * 0.012,
+                        sprite: heartSprites[Math.floor(Math.random() * heartSprites.length)]
+                    });
+                }
+                ensureLoopRunning();
+            }
+
+            function spawnTrailHeart(x, y) {
+                if (burstParticles.length >= MAX_BURST_PARTICLES) {
+                    burstParticles.shift();
+                }
+                burstParticles.push({
+                    x: x + (Math.random() - 0.5) * 8,
+                    y: y + (Math.random() - 0.5) * 8,
+                    vx: (Math.random() - 0.5) * 0.7,
+                    vy: -0.6 - Math.random() * 0.8,
+                    gravity: -0.01,
+                    size: 9 + Math.random() * 7,
+                    rot: (Math.random() - 0.5) * 0.6,
+                    vRot: (Math.random() - 0.5) * 0.05,
+                    life: 0.95,
+                    decay: 0.028 + Math.random() * 0.012,
+                    sprite: heartSprites[Math.floor(Math.random() * heartSprites.length)]
+                });
+                ensureLoopRunning();
+            }
+
+            function ensureLoopRunning() {
+                if (!rafId) {
+                    rafId = requestAnimationFrame(renderFrame);
+                }
+            }
+
+            function createBgHearts() {
+                if (bgHearts.children.length > 0) return;
+                const count = (window.innerWidth || 800) < 600 ? 22 : 34;
+
+                for (let i = 0; i < count; i++) {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'bg-heart';
+
+                    const size = Math.round(11 + Math.random() * 11);
+                    const left = (Math.random() * 100).toFixed(2);
+                    const duration = (14 + Math.random() * 12).toFixed(2);
+                    const negativeDelay = (-Math.random() * 22).toFixed(2);
+                    const swayDuration = (2.8 + Math.random() * 2.4).toFixed(2);
+                    const opacity = (0.25 + Math.random() * 0.4).toFixed(2);
+                    const hue = 332 + Math.floor(Math.random() * 18);
+
+                    wrapper.style.left = left + '%';
+                    wrapper.style.width = size + 'px';
+                    wrapper.style.height = size + 'px';
+                    wrapper.style.animationDuration = duration + 's';
+                    wrapper.style.animationDelay = negativeDelay + 's';
+
+                    wrapper.innerHTML =
+                        '<svg viewBox="0 0 24 24" style="animation-duration:' + swayDuration + 's;animation-delay:' + negativeDelay + 's">' +
+                        '<path fill="hsla(' + hue + ', 90%, 75%, ' + opacity + ')" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>' +
+                        '</svg>';
+
+                    bgHearts.appendChild(wrapper);
+                }
+            }
+
+            function resizeCanvas() {
+                width = window.innerWidth || 800;
+                height = window.innerHeight || 600;
+                canvas.width = width;
+                canvas.height = height;
+            }
+
+            function buildHeart() {
+                resizeCanvas();
+
+                points = [];
+                const isMobile = width < 600;
+                const targetSize = Math.min(width * 0.56, height * 0.36, 230);
+                const scale = targetSize / 2.4;
+                const step = isMobile ? 10.5 : 11.5;
+
+                const cx = width / 2;
+                const cy = height / 2 - scale * 0.08;
+
+                let localMinY = Infinity;
+                let localMaxY = -Infinity;
+
+                for (let py = -scale * 1.25; py <= scale * 1.25; py += step) {
+                    for (let px = -scale * 1.25; px <= scale * 1.25; px += step) {
+                        const nx = px / scale;
+                        const ny = -py / (scale * 1.02);
+
+                        const a = nx * nx + ny * ny - 1;
+                        if (a * a * a - nx * nx * ny * ny * ny <= 0) {
+                            const screenX = cx + px;
+                            const screenY = cy + py;
+                            if (screenY < localMinY) localMinY = screenY;
+                            if (screenY > localMaxY) localMaxY = screenY;
+
+                            points.push({
+                                x: screenX,
+                                y: screenY,
+                                char: chars[Math.floor(Math.random() * chars.length)],
+                                angle: Math.random() * Math.PI * 2,
+                                spinSpeed: (Math.random() > 0.5 ? 1 : -1) * (0.04 + Math.random() * 0.06),
+                                phase: (nx + ny) * 2.2
+                            });
+                        }
+                    }
+                }
+
+                if (points.length > 0) {
+                    minY = localMinY;
+                    maxY = localMaxY > localMinY ? localMaxY : localMinY + 1;
+                }
+            }
+
+            function renderFrame(now) {
+                ctx.clearRect(0, 0, width, height);
+
+                if (isHeartActive) {
+                    if (!heartStartTime) heartStartTime = now;
+                    const elapsed = now - heartStartTime;
+
+                    const delay = 150;
+                    const appearTime = 1400;
+                    const holdTime = 1000;
+                    const fadeTime = 1400;
+                    const t = elapsed - delay;
+                    const totalHeight = maxY - minY;
+
+                    if (t > 0 && points.length > 0) {
+                        const fontSize = width < 600 ? 11 : 12;
+                        ctx.font = '900 ' + fontSize + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+
+                        const waveTime = elapsed * 0.004;
+
+                        for (let i = 0; i < points.length; i++) {
+                            const p = points[i];
+                            const fromBottom = (maxY - p.y) / totalHeight;
+                            const fromTop = (p.y - minY) / totalHeight;
+
+                            let alpha = 0;
+
+                            if (t <= appearTime) {
+                                const progress = t / appearTime;
+                                alpha = (progress - fromBottom * 0.75) / 0.25;
+                            } else if (t <= appearTime + holdTime) {
+                                alpha = 1;
+                            } else if (t <= appearTime + holdTime + fadeTime) {
+                                const fadeProgress = (t - appearTime - holdTime) / fadeTime;
+                                alpha = 1 - (fadeProgress - fromTop * 0.75) / 0.25;
+                            } else {
+                                alpha = 0;
+                            }
+
+                            if (alpha > 1) alpha = 1;
+                            if (alpha < 0) alpha = 0;
+
+                            if (alpha > 0.01) {
+                                const shimmer = Math.sin(waveTime + p.phase + fromBottom * 3);
+                                const hue = Math.round(338 + shimmer * 10);
+                                const lightness = Math.round(74 + shimmer * 8);
+                                ctx.fillStyle = 'hsla(' + hue + ', 88%, ' + lightness + '%, ' + alpha.toFixed(3) + ')';
+
+                                p.angle += p.spinSpeed;
+
+                                if (Math.random() < 0.025) {
+                                    p.char = chars[Math.floor(Math.random() * chars.length)];
+                                }
+
+                                ctx.save();
+                                ctx.translate(p.x, p.y);
+                                ctx.rotate(p.angle);
+                                ctx.fillText(p.char, 0, 0);
+                                ctx.restore();
+                            }
+                        }
+                    }
+
+                    if (t > appearTime + holdTime + 350 && !isCardVisible) {
+                        isCardVisible = true;
+                        messageCard.classList.add('visible');
+                        startCardTyping();
+                    }
+
+                    if (t >= appearTime + holdTime + fadeTime + 250) {
+                        isHeartActive = false;
+                    }
+                }
+
+                if (burstParticles.length > 0) {
+                    for (let i = burstParticles.length - 1; i >= 0; i--) {
+                        const bp = burstParticles[i];
+                        bp.x += bp.vx;
+                        bp.y += bp.vy;
+                        bp.vy += bp.gravity;
+                        bp.vx *= 0.98;
+                        bp.rot += bp.vRot;
+                        bp.life -= bp.decay;
+
+                        if (bp.life <= 0) {
+                            burstParticles.splice(i, 1);
+                            continue;
+                        }
+
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, bp.life);
+                        ctx.translate(bp.x, bp.y);
+                        ctx.rotate(bp.rot);
+                        const half = bp.size * 0.5;
+                        ctx.drawImage(bp.sprite, -half, -half, bp.size, bp.size);
+                        ctx.restore();
+                    }
+                }
+
+                if (isHeartActive || burstParticles.length > 0) {
+                    rafId = requestAnimationFrame(renderFrame);
+                } else {
+                    rafId = null;
+                }
+            }
+
+            function startHeartAnimation(hideCard) {
+                if (hideCard) {
+                    isCardVisible = false;
+                    messageCard.classList.remove('visible');
+                }
+                heartStartTime = 0;
+                isHeartActive = true;
+                buildHeart();
+                ensureLoopRunning();
+            }
+
+            function moveNoButton(e) {
+                if (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+
+                const now = performance.now();
+                if (now - lastNoMoveTime < 180) return;
+                lastNoMoveTime = now;
+
+                const rect = noBtn.getBoundingClientRect();
+                spawnHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 8);
+
+                noBtn.textContent = noPhrases[noMoveCount % noPhrases.length];
+                noMoveCount++;
+
+                if (noMoveCount === 1) {
+                    sendTgOnce('no_1', '😜 Она попыталась нажать кнопку «Нет»!');
+                } else if (noMoveCount === 5) {
+                    sendTgOnce('no_5', '🙈 Она уже 5 раз попыталась нажать «Нет»!');
+                }
+
+                if (yesScale < 1.24) {
+                    yesScale = +(yesScale + 0.04).toFixed(2);
+                    forgiveBtn.style.setProperty('--yes-scale', yesScale);
+                }
+
+                const updatedRect = noBtn.getBoundingClientRect();
+                if (!noBtn.classList.contains('escaping')) {
+                    document.body.appendChild(noBtn);
+                    noBtn.style.left = rect.left + 'px';
+                    noBtn.style.top = rect.top + 'px';
+                    noBtn.classList.add('escaping');
+                    void noBtn.offsetWidth;
+                }
+
+                const vw = window.innerWidth || 800;
+                const vh = window.innerHeight || 600;
+                const btnW = updatedRect.width || 110;
+                const btnH = updatedRect.height || 44;
+                const margin = 18;
+
+                const maxX = Math.max(margin, vw - btnW - margin);
+                const maxY = Math.max(margin, vh - btnH - margin);
+
+                let newX = margin + Math.random() * (maxX - margin);
+                let newY = margin + Math.random() * (maxY - margin);
+
+                for (let attempt = 0; attempt < 12; attempt++) {
+                    const candidateX = margin + Math.random() * (maxX - margin);
+                    const candidateY = margin + Math.random() * (maxY - margin);
+                    const dist = Math.hypot(candidateX - rect.left, candidateY - rect.top);
+                    if (dist > Math.min(vw, vh) * 0.3) {
+                        newX = candidateX;
+                        newY = candidateY;
+                        break;
+                    }
+                }
+
+                noBtn.style.left = Math.round(newX) + 'px';
+                noBtn.style.top = Math.round(newY) + 'px';
+            }
+
+            document.addEventListener('pointerdown', function (e) {
+                if (e.target === noBtn) return;
+                spawnHeartBurst(e.clientX, e.clientY, 14);
+            });
+
+            document.addEventListener('pointermove', function (e) {
+                const now = performance.now();
+                if (now - lastTrailTime < 38) return;
+                if (Math.hypot(e.clientX - lastTrailX, e.clientY - lastTrailY) < 16) return;
+                lastTrailTime = now;
+                lastTrailX = e.clientX;
+                lastTrailY = e.clientY;
+                spawnTrailHeart(e.clientX, e.clientY);
+            });
+
+            noBtn.addEventListener('pointerenter', function (e) {
+                if (e.pointerType === 'mouse') {
+                    moveNoButton(e);
+                }
+            });
+            noBtn.addEventListener('pointerdown', moveNoButton);
+
+            forgiveBtn.addEventListener('click', function (e) {
+                const rect = forgiveBtn.getBoundingClientRect();
+                const cx = e.clientX || (rect.left + rect.width / 2);
+                const cy = e.clientY || (rect.top + rect.height / 2);
+                spawnHeartBurst(cx, cy, 26);
+
+                sendTgOnce('step1_yes', '❤️ Нажала: «Давай поговорим»!');
+
+                noBtn.style.display = 'none';
+                showStep(step2);
+            });
+
+            // Экран 2 -> Выбор формата общения -> Переход на выбор времени
+            choiceList.addEventListener('click', function (e) {
+                const btn = e.target.closest('.choice-btn');
+                if (!btn) return;
+
+                if (btn === apologyBtn) {
+                    const rect = apologyBtn.getBoundingClientRect();
+                    spawnHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 22);
+                    const msg = apologyMessages[Math.min(apologyClicks, apologyMessages.length - 1)];
+                    apologyClicks++;
+                    finalNote.textContent = msg;
+
+                    sendTgOnce('apology_' + apologyClicks, '🥺 Нажала: «Сначала извинись как следует» (раз: ' + apologyClicks + ')');
+
+                    if (apologyClicks >= apologyMessages.length) {
+                        apologyBtn.textContent = 'Ладно, прощаю';
+                        apologyBtn.classList.add('selected');
+                    }
+                    return;
+                }
+
+                selectedFormat = btn.getAttribute('data-format') || '';
+                const rect = btn.getBoundingClientRect();
+                spawnHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 20);
+
+                sendTgOnce('step2_format', '💬 Выбрала формат: ' + selectedFormat);
+
+                showStep(step3);
+            });
+
+            // Экран 3 -> Выбор времени -> Переход на финальный купон
+            timeList.addEventListener('click', function (e) {
+                const btn = e.target.closest('.choice-btn');
+                if (!btn) return;
+
+                selectedTime = btn.getAttribute('data-time') || '';
+                const rect = btn.getBoundingClientRect();
+                spawnHeartBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 22);
+
+                sendTgOnce('step3_time', '⏰ Выбрала время: ' + selectedTime + '\nИтог: ' + selectedFormat + ' — ' + selectedTime.toLowerCase());
+
+                summaryText.textContent = selectedFormat + ' — ' + selectedTime.toLowerCase();
+                showStep(step4);
+            });
+
+            // Экран 4 -> Активация VIP-купона
+            claimCouponBtn.addEventListener('click', function (e) {
+                const rect = claimCouponBtn.getBoundingClientRect();
+                spawnHeartBurst(e.clientX || rect.left + rect.width / 2, e.clientY || rect.top + rect.height / 2, 34);
+                couponStamp.classList.add('active');
+                claimCouponBtn.textContent = 'Купон твой';
+                claimCouponBtn.disabled = true;
+
+                sendTgOnce('step4_coupon', '🎟 Забрала VIP-купон на выполнение одного желания!');
+            });
+
+            window.addEventListener('resize', function () {
+                resizeCanvas();
+                if (isHeartActive) buildHeart();
+                if (noBtn.classList.contains('escaping') && noBtn.style.display !== 'none') {
+                    const rect = noBtn.getBoundingClientRect();
+                    const vw = window.innerWidth || 800;
+                    const vh = window.innerHeight || 600;
+                    const clampedX = Math.min(Math.max(16, rect.left), Math.max(16, vw - rect.width - 16));
+                    const clampedY = Math.min(Math.max(16, rect.top), Math.max(16, vh - rect.height - 16));
+                    noBtn.style.left = Math.round(clampedX) + 'px';
+                    noBtn.style.top = Math.round(clampedY) + 'px';
+                }
+            });
+
+            initHeartSprites();
+            createBgHearts();
+            startHeartAnimation(true);
+            sendTgOnce('page_open', '👀 Она открыла сайт!');
+        })();
+    </script>
+</body>
+</html>
+
+
